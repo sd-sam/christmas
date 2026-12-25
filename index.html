@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Merry Christmas</title>
+<style>
+body{margin:0;overflow:hidden;font-family:Georgia;background:#0b4fa8}
+#aurora{position:fixed;left:50%;top:-42vh;width:115vw;height:82vh;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 100%,#fef9c3,#5eead4 22%,#0d9488 45%,#075985 72%,transparent 73%);animation:a 6s ease-in-out infinite alternate}
+@keyframes a{from{filter:brightness(.9)}to{filter:brightness(1.25)}}
+.hill{position:fixed;bottom:0;width:62vw;height:72vh;background:#0a3d91;z-index:1}
+#hl{left:-18vw;border-radius:0 100% 0 0}#hr{right:-18vw;border-radius:100% 0 0 0}
+#ground{position:fixed;left:50%;bottom:4vh;width:58vw;height:20vh;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,#fed7aa,#fb923c 38%,transparent 72%);filter:blur(12px);z-index:2}
+.pine{position:fixed;z-index:2;color:#04275e;line-height:1}
+#t{position:fixed;top:8vh;width:100%;text-align:center;color:#fde68a;font-size:38px;font-style:italic;text-shadow:0 0 22px #f59e0b;z-index:9}
+#m{position:fixed;bottom:14px;width:100%;text-align:center;color:#fff;font-family:Arial;font-size:19px;z-index:9;text-shadow:0 2px 8px #000}
+#cam{position:fixed;right:12px;bottom:48px;width:170px;height:128px;object-fit:cover;border:3px solid #fff;border-radius:12px;z-index:20;transform:scaleX(-1);background:#000}
+canvas{position:fixed;inset:0;z-index:5;display:block}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+</head><body>
+<div id="aurora"></div><div class="hill" id="hl"></div><div class="hill" id="hr"></div><div id="ground"></div>
+<div id="t">Merry Christmas</div><div id="m">Allow camera, show your hand</div>
+<video id="cam" autoplay playsinline muted></video>
+<script>
+[[4,46,58],[10,38,82],[17,48,52],[76,47,55],[84,36,86],[92,45,66]].forEach(p=>{
+ let d=document.createElement('div');d.className='pine';d.innerText='▲';
+ d.style.left=p[0]+'vw';d.style.top=p[1]+'vh';d.style.fontSize=p[2]+'px';document.body.appendChild(d);
+});
+let scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);
+camera.position.set(0,1.2,13);
+let renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,1.2));
+function tex(){let c=document.createElement('canvas');c.width=c.height=64;let x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+let T=tex(),N=26000,geo=new THREE.BufferGeometry();
+let pos=new Float32Array(N*3),tree=new Float32Array(N*3),away=new Float32Array(N*3),col=new Float32Array(N*3);
+for(let i=0;i<N;i++){
+ let t=Math.pow(Math.random(),.85),y=3.55-t*6.15,maxR=.08+t*1.75;
+ let r=maxR*Math.sqrt(Math.random()),a=Math.random()*6.28;
+ tree.set([Math.cos(a)*r,y,Math.sin(a)*r],i*3);
+ away.set([(Math.random()-.5)*20,(Math.random()-.5)*11,(Math.random()-.5)*6],i*3);
+ let k=Math.random(),c=k>.93?[1,1,1]:k>.82?[1,.92,.55]:k>.45?[1,.72,.12]:[.92,.52,.04];
+ col.set(c,i*3);pos.set([tree[i*3],tree[i*3+1],tree[i*3+2]],i*3);
+}
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+let points=new THREE.Points(geo,new THREE.PointsMaterial({size:.075,map:T,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+scene.add(points);
+let balls=[];
+for(let i=0;i<42;i++){
+ let t=Math.random(),y=3.2-t*5.7,r=.25+t*1.65,a=Math.random()*6.28;
+ let m=new THREE.Mesh(new THREE.SphereGeometry(.11+Math.random()*.1,20,20),new THREE.MeshStandardMaterial({color:[0xffffff,0xfbbf24,0xfda4af][i%3],emissive:0x442200}));
+ m.userData={x:Math.cos(a)*r,y:y,z:Math.sin(a)*r,sx:(Math.random()-.5)*18,sy:(Math.random()-.5)*10};
+ scene.add(m);balls.push(m);
+}
+let shape=new THREE.Shape();
+for(let i=0;i<10;i++){let r=i%2?.22:.52,a=i*Math.PI/5-Math.PI/2,x=Math.cos(a)*r,y=Math.sin(a)*r;i?shape.lineTo(x,y):shape.moveTo(x,y)}
+let star=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.1,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xfffbe6}));
+star.position.y=4.05;scene.add(star);
+let glow=new THREE.Sprite(new THREE.SpriteMaterial({map:T,color:0xfff2b0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+glow.scale.set(3.2,3.2,1);glow.position.y=4.05;scene.add(glow);
+let gifts=[];
+for(let i=0;i<11;i++){
+ let g=new THREE.Group();
+ g.add(new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),new THREE.MeshStandardMaterial({color:[0xdc2626,0x2563eb,0x059669,0xdb2777][i%4]})));
+ let rib=new THREE.MeshBasicMaterial({color:0xffffff});
+ g.add(new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.11),rib));
+ g.add(new THREE.Mesh(new THREE.BoxGeometry(.11,.5,.5),rib));
+ g.userData={x:-1.55+i*.31,y:-2.72,z:.9,sx:(Math.random()-.5)*18,sy:(Math.random()-.5)*10};
+ scene.add(g);gifts.push(g);
+}
+let target=0,cur=0;
+addEventListener('click',()=>target=target?0:1);
+function animate(){
+ requestAnimationFrame(animate);cur+=(target-cur)*.045;
+ let p=geo.attributes.position.array;
+ for(let i=0;i<N*3;i++)p[i]=tree[i]*(1-cur)+away[i]*cur;
+ geo.attributes.position.needsUpdate=true;
+ points.rotation.y+=.004;star.rotation.y+=.02;
+ glow.scale.setScalar(3.1+Math.sin(Date.now()*.005)*.4);
+ [...balls,...gifts].forEach(o=>{let u=o.userData;o.position.set(u.x*(1-cur)+u.sx*cur,u.y*(1-cur)+u.sy*cur,(u.z||0)*(1-cur));o.rotation.y+=.02});
+ renderer.render(scene,camera);
+}
+animate();
+
+// OPEN HAND / CLOSE HAND
+let msg=document.getElementById('m'),video=document.getElementById('cam');
+let hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands/'+f});
+hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.5,minTrackingConfidence:.5});
+hands.onResults(r=>{
+ if(!r.multiHandLandmarks||!r.multiHandLandmarks.length){msg.innerText='Show your hand to the camera';return}
+ let lm=r.multiHandLandmarks[0],open=0;
+ // finger tip, finger middle joint
+ [[8,6],[12,10],[16,14],[20,18]].forEach(f=>{
+  let tip=Math.hypot(lm[f[0]].x-lm[0].x,lm[f[0]].y-lm[0].y);
+  let mid=Math.hypot(lm[f[1]].x-lm[0].x,lm[f[1]].y-lm[0].y);
+  if(tip>mid*1.12)open++;
+ });
+ if(open>=3){target=1;msg.innerText='Open Hand - Tree Exploded!'}
+ else if(open<=1){target=0;msg.innerText='Close Hand - Tree Formed!'}
+});
+new Camera(video,{onFrame:async()=>await hands.send({image:video}),width:640,height:480}).start()
+.catch(()=>msg.innerText='Camera blocked. Please Allow camera.');
+</script></body></html>
